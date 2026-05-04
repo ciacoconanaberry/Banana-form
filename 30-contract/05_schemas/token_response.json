@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TokenResponse",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["success"]
+    },
+    "data": {
+      "type": "object",
+      "required": ["token", "username", "form_url"],
+      "properties": {
+        "token": { "type": "string" },
+        "username": { "type": "string" },
+        "form_url": { "type": "string" },
+        "expires_in": { "type": "integer", "default": 86400 }
+      }
+    }
+  }
+}

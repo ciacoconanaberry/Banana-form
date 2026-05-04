@@ -1,0 +1,29 @@
+name: surveyor_webapp
+description: Main Surveyor Web Application for GForm Runtime.
+version: 1.0.0
+publish_to: 'none'
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  core:
+    path: ../../packages/core
+  contracts:
+    path: ../../packages/contracts
+  ui:
+    path: ../../packages/ui
+  auth:
+    path: ../../packages/features/auth
+  form_filling:
+    path: ../../packages/features/form_filling
+  flutter_riverpod: ^2.4.4
+  dio: ^5.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

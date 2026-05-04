@@ -1,0 +1,17 @@
+name: auth
+description: Authentication feature for GForm Runtime.
+version: 1.0.0
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.4.4
+  core:
+    path: ../../core
+  contracts:
+    path: ../../contracts
+
+flutter:
+  uses-material-design: true

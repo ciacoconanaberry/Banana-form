@@ -1,0 +1,22 @@
+name: form_filling
+description: Form filling and offline submission feature for GForm Runtime.
+version: 1.0.0
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.4.4
+  uuid: ^4.1.0
+  core:
+    path: ../../core
+  contracts:
+    path: ../../contracts
+  auth:
+    path: ../auth
+  dio: ^5.3.3
+  mobile_scanner: ^5.1.0
+
+flutter:
+  uses-material-design: true

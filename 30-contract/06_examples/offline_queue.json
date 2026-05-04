@@ -1,0 +1,26 @@
+[
+  {
+    "id": "771e8400-e29b-41d4-a716-446655441111",
+    "form_code": "https://docs.google.com/forms/...",
+    "form_data": {
+      "entry.3001": "Budi Santoso",
+      "entry.4001": "EQ-123-BETA"
+    },
+    "timestamp": "2026-04-30T09:15:00Z",
+    "retry_count": 2,
+    "status": "pending",
+    "user": "jaja"
+  },
+  {
+    "id": "881e8400-e29b-41d4-a716-446655442222",
+    "form_code": "https://docs.google.com/forms/...",
+    "form_data": {
+      "entry.3001": "Budi Santoso",
+      "entry.4001": "EQ-456-GAMMA"
+    },
+    "timestamp": "2026-04-30T09:45:00Z",
+    "retry_count": 0,
+    "status": "pending",
+    "user": "jaja"
+  }
+]

@@ -1,0 +1,169 @@
+openapi: 3.0.3
+info:
+  title: GForm Runtime API Gateway
+  description: API Gateway for authenticating surveyors and proxying form submissions to Google Forms.
+  version: 1.0.0
+servers:
+  - url: /api/v1
+    description: Production Gateway
+
+paths:
+  /auth/login:
+    post:
+      summary: Authenticate surveyor
+      description: Validates user credentials and returns a JWT token for session management.
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Successfully authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: Unauthorized - Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /forms/submit:
+    post:
+      summary: Submit form data
+      description: Proxies the form data to the configured Google Forms endpoint.
+      operationId: submitForm
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormSubmission'
+      responses:
+        '200':
+          description: Successfully submitted to Google Forms
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitResponse'
+        '400':
+          description: Bad Request - Validation failed
+        '401':
+          description: Unauthorized - Invalid or expired token
+        '502':
+          description: Bad Gateway - Google Forms returned an error
+
+  /health:
+    get:
+      summary: Health check
+      description: Returns the status of the API Gateway.
+      responses:
+        '200':
+          description: Gateway is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+        - form_code
+      properties:
+        username:
+          type: string
+          example: jaja
+        password:
+          type: string
+          example: jakarta
+        form_code:
+          type: string
+          description: Target Google Forms URL
+          example: https://docs.google.com/forms/d/e/1FAIpQLSe6iGOEcCkVCWzr0NYZKY50t8TZNtP79UeTWRkAsTLqdhnbQw/formResponse
+
+    TokenResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          type: object
+          properties:
+            token:
+              type: string
+            username:
+              type: string
+            form_url:
+              type: string
+            expires_in:
+              type: integer
+              default: 86400
+
+    FormSubmission:
+      type: object
+      required:
+        - form_data
+        - form_code
+      properties:
+        form_code:
+          type: string
+        form_data:
+          type: object
+          additionalProperties:
+            type: string
+          description: Key-value pairs matching Google Form entry IDs.
+          example:
+            entry.123456789: "John Doe"
+            entry.987654321: "2026-04-30"
+
+    SubmitResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+            timestamp:
+              type: string
+            submission_id:
+              type: string
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: error
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string

@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "OfflineSubmission",
+  "type": "object",
+  "required": ["id", "form_code", "form_data", "timestamp", "status"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "form_code": { "type": "string" },
+    "form_data": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "retry_count": { "type": "integer", "default": 0 },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "syncing", "synced", "failed"]
+    },
+    "user": { "type": "string" }
+  }
+}

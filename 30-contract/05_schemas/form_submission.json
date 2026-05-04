@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FormSubmission",
+  "type": "object",
+  "required": ["form_data", "form_code"],
+  "properties": {
+    "form_code": { "type": "string" },
+    "form_data": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Key-value pairs matching Google Form entry IDs."
+    }
+  }
+}

@@ -246,56 +246,21 @@ class _FormPageState extends ConsumerState<FormPage> {
   }
 
   void _showScanner(String entryId) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Scan QR Code'),
-          content: SizedBox(
-            width: 300,
-            height: 300,
-            child: MobileScanner(
-              onDetect: (capture) {
-                final List<Barcode> barcodes = capture.barcodes;
-                if (barcodes.isNotEmpty) {
-                  final String? code = barcodes.first.rawValue;
-                  if (code != null) {
-                    setState(() {
-                      _formData[entryId] = code;
-                      _controllers[entryId]?.text = code;
-                    });
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Scanned: $code')),
-                    );
-                  }
-                }
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                // Keep simulation option for testing
-                final dummyValue = entryId.contains('714758676') ? 'L-88-BETA' : 'DRIVER-X-01';
-                setState(() {
-                  _formData[entryId] = dummyValue;
-                  _controllers[entryId]?.text = dummyValue;
-                });
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Simulated Scan: $dummyValue')),
-                );
-              },
-              child: const Text('SIMULATE'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('CANCEL'),
-            ),
-          ],
-        );
-      },
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: false,
+        builder: (_) => _ScannerScreen(
+          onScan: (code) {
+            setState(() {
+              _formData[entryId] = code;
+              _controllers[entryId]?.text = code;
+            });
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Scanned: $code')),
+            );
+          },
+        ),
+      ),
     );
   }
 
@@ -364,6 +329,189 @@ class _FormPageState extends ConsumerState<FormPage> {
     }
 
     ref.read(formControllerProvider.notifier).submit(_formData);
+  }
+}
+
+class _ScannerScreen extends StatefulWidget {
+  final ValueChanged<String> onScan;
+
+  const _ScannerScreen({required this.onScan});
+
+  @override
+  State<_ScannerScreen> createState() => _ScannerScreenState();
+}
+
+class _ScannerScreenState extends State<_ScannerScreen> {
+  MobileScannerController? _controller;
+  String? _errorMessage;
+  bool _isInitializing = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initCamera();
+  }
+
+  Future<void> _initCamera() async {
+    try {
+      final controller = MobileScannerController(
+        facing: CameraFacing.back,
+        detectionSpeed: DetectionSpeed.normal,
+      );
+      _controller = controller;
+      setState(() {
+        _isInitializing = false;
+        _errorMessage = null;
+      });
+    } catch (e) {
+      setState(() {
+        _isInitializing = false;
+        _errorMessage = _mapError(e);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  String _mapError(Object error) {
+    final msg = error.toString().toLowerCase();
+    if (msg.contains('permission') || msg.contains('denied') || msg.contains('notauthorized')) {
+      return 'Camera permission denied.\nPlease allow camera access in browser settings and try again.';
+    }
+    if (msg.contains('notfound') || msg.contains('no camera') || msg.contains('not available')) {
+      return 'No camera found on this device.';
+    }
+    if (msg.contains('inuse') || msg.contains('already')) {
+      return 'Camera is already in use by another application.';
+    }
+    return 'Camera error: ${error.toString().replaceAll('MobileScannerException:', '').trim()}';
+  }
+
+  void _handleDetect(BarcodeCapture capture) {
+    final barcodes = capture.barcodes;
+    if (barcodes.isNotEmpty) {
+      final String? code = barcodes.first.rawValue;
+      if (code != null && code.isNotEmpty) {
+        widget.onScan(code);
+        Navigator.of(context).pop();
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        title: const Text('Scan QR Code'),
+        backgroundColor: const Color(0xFFFFE135),
+        foregroundColor: Colors.black,
+      ),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isInitializing) {
+      return const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(color: Colors.white),
+            SizedBox(height: 16),
+            Text('Initializing camera...', style: TextStyle(color: Colors.white70)),
+          ],
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 56, color: Colors.redAccent),
+              const SizedBox(height: 16),
+              Text(
+                _errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 16),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _isInitializing = true;
+                    _errorMessage = null;
+                  });
+                  _initCamera();
+                },
+                icon: const Icon(Icons.refresh),
+                label: const Text('RETRY'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Expanded(
+          child: MobileScanner(
+            controller: _controller!,
+            errorBuilder: (context, error, child) {
+              // Defer state update to avoid build-during-build
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  setState(() => _errorMessage = _mapError(error));
+                }
+              });
+              return const Center(child: CircularProgressIndicator(color: Colors.white));
+            },
+            onDetect: _handleDetect,
+          ),
+        ),
+        Container(
+          color: Colors.black87,
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildControlButton(Icons.flip_camera_android, 'Flip', () {
+                _controller?.switchCamera();
+              }),
+              _buildControlButton(Icons.flash_on, 'Torch', () {
+                _controller?.toggleTorch();
+              }),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildControlButton(IconData icon, String label, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: Colors.white, size: 28),
+            const SizedBox(height: 4),
+            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          ],
+        ),
+      ),
+    );
   }
 }
 
